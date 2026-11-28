@@ -58,6 +58,13 @@ class PickupIn(BaseModel):
     code: str = Field(pattern=r"^\d{6}$")
 
 
+class PickupOut(BaseModel):
+    parcel_id: str
+    door: str
+    opened_at: UtcZ
+    dwell_seconds: int
+
+
 class ParcelOut(BaseModel):
     parcel_id: str
     state: Literal["holding", "collected"]
