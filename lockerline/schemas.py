@@ -3,10 +3,11 @@ Optional fields are left out of the body when they have no value (the routes use
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, PlainSerializer
+from pydantic import BaseModel, ConfigDict, Field, PlainSerializer
 
 SizeClass = Literal["S", "M", "L"]
 DoorState = Literal["free", "holding"]
+EventKind = Literal["dropped", "code_issued", "opened"]
 
 
 def _iso_z(dt: datetime) -> str:
@@ -65,6 +66,18 @@ class PickupOut(BaseModel):
     dwell_seconds: int
 
 
+class EventOut(BaseModel):
+    """One line of a parcel's history. `door` on `dropped` and `opened`, `expires_at` on `code_issued`,
+    `dwell_seconds` on `opened` — the facts the event row stores, never the code or a name."""
+    model_config = ConfigDict(extra="forbid")
+
+    at: UtcZ
+    kind: EventKind
+    door: str | None = None
+    expires_at: UtcZ | None = None
+    dwell_seconds: int | None = None
+
+
 class ParcelOut(BaseModel):
     parcel_id: str
     state: Literal["holding", "collected"]
@@ -72,5 +85,5 @@ class ParcelOut(BaseModel):
     size_class: SizeClass
     flat: str
     dropped_at: UtcZ
-
+    events: list[EventOut]
 
