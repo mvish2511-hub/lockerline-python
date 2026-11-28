@@ -1,16 +1,25 @@
 from fastapi import APIRouter, Response
 
+from ..errors import NoDoorFree, NoSuchFlat
+from ..handlers import VALIDATION_RESPONSE, responses
 from ..ids import parcel_public
 from ..schemas import DropIn, DropOut
 from ..services import drops
 from ..services.doors import get_tower
 from . import ClockDep, SessionDep, SettingsDep
 
-router = APIRouter(prefix="/drops")
+router = APIRouter(prefix="/drops", tags=["drops"])
+
+CREATED = {201: {"description": "A door was chosen; the parcel is at the Location given",
+                 "headers": {"Location": {"schema": {"type": "string"}, "description": "The new parcel, e.g. /parcels/P017"}}}}
 
 
 @router.post(
-    "", response_model=DropOut, status_code=201,
+    "", response_model=DropOut, status_code=201, summary="Book a door for a parcel",
+    responses={**CREATED,
+               **responses((NoSuchFlat, "Flat '999' does not exist in tower A"),
+                           (NoDoorFree, "No free L door", {"free_sizes": ["S", "M"]})),
+               **VALIDATION_RESPONSE},
 )
 def create_drop(body: DropIn, response: Response, session: SessionDep, clock: ClockDep, settings: SettingsDep) -> DropOut:
     tower = get_tower(session, "A")
