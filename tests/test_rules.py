@@ -1,4 +1,3 @@
-
 """One parametrised table of every refusal, run with the clock overridden — then the window changes
 from 48 to 24 hours and exactly the rows tagged `window` move."""
 
@@ -29,7 +28,7 @@ def run_case(client, clock, row):
         verb, *args = step.split()
 
         if verb == "fill":
-            fill(client, args[0])
+            fill(client, args)
 
         elif verb == "drop":
             response = client.post(
@@ -50,7 +49,7 @@ def run_case(client, clock, row):
             assert response.status_code == 200, response.text
 
         elif verb == "advance":
-            clock.advance(hours=int(args[0]))
+            clock.advance(hours=int(args))
 
     verb, *args = row["action"].split()
 
@@ -58,13 +57,13 @@ def run_case(client, clock, row):
         return client.post(
             "/drops",
             json={
-                "size_class": args[0],
-                "flat": args[1],
+                "size_class": args,
+                "flat": args,
             },
         )
 
     if verb == "pickup":
-        code = args[0] if args else last_code
+        code = args if args else last_code
         return client.post(
             "/pickups",
             json={"code": code},
@@ -160,7 +159,7 @@ def test_settings_endpoint_shows_the_live_window(tmp_path, clock):
 
 
 def test_the_rule_book_shows_the_rows_the_tests_run():
-    """The Rule book screen renders a copy of tests/rules.csv;
+    """The Rule book screen renders a copy of tests/rules.csv (the image carries no tests/);
     the copy must equal the file: same cases, tags, setup,
     action and expected status/type at both windows,
     in the same order.
